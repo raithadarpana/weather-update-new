@@ -1,3 +1,4 @@
+mod cities;
 mod fetch;
 mod html_render;
 mod image_gen;
@@ -15,14 +16,18 @@ fn main() -> Result<()> {
     let out_dir = PathBuf::from("output");
     std::fs::create_dir_all(&out_dir)?;
 
-    let data_html_path = out_dir.join("mysore_forecast.html"); // requirement #1: editable extracted-data table
+    // --- 0. city selection ------------------------------------------------
+    let city = cities::prompt_city_selection();
+    let slug = city.name.to_lowercase().replace(' ', "_");
+
+    let data_html_path = out_dir.join(format!("{slug}_forecast.html")); // requirement #1: editable extracted-data table
     let ig_html_path = out_dir.join("poster_ig.html");
     let yt_html_path = out_dir.join("poster_yt.html");
-    let ig_png_path = out_dir.join("mysore_forecast_ig.png"); // 9:16
-    let yt_png_path = out_dir.join("mysore_forecast_yt.png"); // 16:9
-    let audio_path = out_dir.join("mysore_forecast_kn.mp3");
-    let ig_mp4_path = out_dir.join("mysore_forecast_ig.mp4");
-    let yt_mp4_path = out_dir.join("mysore_forecast_yt.mp4");
+    let ig_png_path = out_dir.join(format!("{slug}_forecast_ig.png")); // 9:16
+    let yt_png_path = out_dir.join(format!("{slug}_forecast_yt.png")); // 16:9
+    let audio_path = out_dir.join(format!("{slug}_forecast_kn.mp3"));
+    let ig_mp4_path = out_dir.join(format!("{slug}_forecast_ig.mp4"));
+    let yt_mp4_path = out_dir.join(format!("{slug}_forecast_yt.mp4"));
 
     let template_path = PathBuf::from("assets/templates/poster.html");
     let font_path = PathBuf::from("assets/NotoSansKannada-VariableFont_wdth,wght.ttf");
@@ -40,8 +45,8 @@ fn main() -> Result<()> {
     }
 
     // --- 1. fetch + parse ----------------------------------------------
-    println!("Fetching 5-day forecast...");
-    let mut days = fetch::fetch_and_parse(&out_dir.join("raw_weather_data.json"))?;
+    println!("Fetching 5-day forecast for {}...", city.name);
+    let mut days = fetch::fetch_and_parse(&out_dir.join("raw_weather_data.json"), city.latitude, city.longitude)?;
     days.truncate(5);
     println!("Parsed {} day(s).", days.len());
 
@@ -54,7 +59,8 @@ fn main() -> Result<()> {
             day.summary = translate::to_kannada(&day.summary)?;
         }
     }
-    let title_kn = translate::to_kannada("Mysore - 5 Days Weather Forecast")?;
+    let city_kn = translate::to_kannada(city.name)?;
+    let title_kn = format!("{city_kn} - 5 ದಿನಗಳ ಹವಾಮಾನ ವರದಿ");
     let subtitle_kn = translate::to_kannada("5 ದಿನಗಳ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ")?;
 
     // --- 3. store extracted data as HTML (requirement #1) ------------------
@@ -100,10 +106,9 @@ fn main() -> Result<()> {
         })
         .collect();
     let mut script_lines = Vec::with_capacity(days.len() + 1);
-    script_lines.push(
-        "ನಮಸ್ಕಾರ ವೀಕ್ಷಕರೇ, ರೈತ ದರ್ಪಣ ಹವಾಮಾನ ವಾರದಿ ಮಾಹಿತಿ ಚಾನೆಲ್ಗೆ ಸ್ವಾಗತ. ಮುಂದಿನ 5 ದಿನದ ಹವಾಮನ ವರದಿ ಈಗಿದೆ"
-            .to_string(),
-    );
+    script_lines.push(format!(
+        "ನಮಸ್ಕಾರ ವೀಕ್ಷಕರೇ, ರೈತ ದರ್ಪಣ ಹವಾಮಾನ ವರದಿ ಮಾಹಿತಿ ಚಾನೆಲ್ಗೆ ಸ್ವಾಗತ. {city_kn}ದ ಮುಂದಿನ 5 ದಿನದ ಹವಾಮನ ವರದಿ ಈಗಿದೆ"
+    ));
     script_lines.extend(lines);
     let script = tts::build_script(&script_lines);
 

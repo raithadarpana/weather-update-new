@@ -93,6 +93,19 @@
   table.forecast col.condition { width: {{COL_CONDITION_PCT}}%; }
   table.forecast col.temps { width: {{COL_TEMPS_PCT}}%; }
   table.forecast col.summary { width: {{COL_SUMMARY_PCT}}%; }
+  table.forecast tr.col-head {
+    height: {{COL_HEAD_HEIGHT}}px;
+    background: rgba(0,0,0,0.6);
+  }
+  table.forecast tr.col-head td {
+    height: {{COL_HEAD_HEIGHT}}px;
+    font-size: {{COL_HEAD_FONT_SIZE}}px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.8;
+    vertical-align: middle;
+  }
   table.forecast tr {
     height: {{ROW_HEIGHT}}px;
     background: rgba(0,0,0,0.42);
@@ -158,6 +171,9 @@
     <colgroup>
       <col class="day"><col class="condition"><col class="temps"><col class="summary">
     </colgroup>
+    <tr class="col-head">
+      <td>ದಿನ</td><td>ಹವಾಮಾನ</td><td>ತಾಪಮಾನ</td><td>ವಿವರಣೆ</td>
+    </tr>
     {{ROWS}}
   </table>
   <div class="source">{{SOURCE_LABEL}}</div>

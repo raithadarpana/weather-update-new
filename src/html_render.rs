@@ -65,6 +65,10 @@ pub struct PosterLayout {
     pub header_height: u32,
     pub max_row_font: u32,
     pub min_row_font: u32,
+    /// Percent of canvas height reserved above the content before it starts.
+    /// Tuned per-background: your yt-bg.png's logo/banner art occupies a much
+    /// larger fraction of the frame than ig-bg.png's, so it needs more room.
+    pub header_clear_pct: u32,
 }
 
 impl PosterLayout {
@@ -82,6 +86,7 @@ impl PosterLayout {
             header_height: 150,
             max_row_font: 30,
             min_row_font: 16,
+            header_clear_pct: 25,
         }
     }
 
@@ -94,8 +99,9 @@ impl PosterLayout {
             title_size: 46,
             subtitle_size: 24,
             header_height: 110,
-            max_row_font: 26,
-            min_row_font: 14,
+            max_row_font: 30,
+            min_row_font: 16,
+            header_clear_pct: 44,
         }
     }
 }
@@ -125,15 +131,18 @@ pub fn render_poster_html(
     // Content starts 25% down the canvas (clears background header art), not
     // vertically centered -- per requirement, the table position is anchored
     // at the 25% mark rather than floating based on content height.
-    let padding_top = layout.height * 25 / 100;
+    let padding_top = layout.height * layout.header_clear_pct / 100;
     let available_height = layout
         .height
         .saturating_sub(padding_top)
         .saturating_sub(layout.padding_bottom)
         .saturating_sub(layout.header_height)
         .saturating_sub(source_reserved);
+
+    let col_head_height = layout.max_row_font + 26;
+    let data_area_height = available_height.saturating_sub(col_head_height + row_gap);
     let table_height = available_height;
-    let row_height = (table_height.saturating_sub(row_gap * (n.saturating_sub(1)))) / n;
+    let row_height = (data_area_height.saturating_sub(row_gap * (n.saturating_sub(1)))) / n;
     let row_height = row_height.max(40);
 
     // Scale font to the row height, clamped to a sane readable range so text
@@ -183,6 +192,8 @@ pub fn render_poster_html(
         .replace("{{SUMMARY_FONT_SIZE}}", &summary_font_size.to_string())
         .replace("{{SUMMARY_MAX_LINES}}", &summary_max_lines.to_string())
         .replace("{{ROW_MAX_LINES}}", &summary_max_lines.max(2).to_string())
+        .replace("{{COL_HEAD_HEIGHT}}", &col_head_height.to_string())
+        .replace("{{COL_HEAD_FONT_SIZE}}", &row_font_size.to_string())
         .replace("{{COL_DAY_PCT}}", "26")
         .replace("{{COL_CONDITION_PCT}}", "20")
         .replace("{{COL_TEMPS_PCT}}", "16")

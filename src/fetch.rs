@@ -10,7 +10,7 @@ const DEFAULT_CITY: &str = "Mysore";
 /// and converts it into up to 10 DayForecast entries.
 /// If the request fails or no network access is available, a small built-in sample
 /// forecast is used so the app still produces output without any paid service.
-pub fn fetch_and_parse(html_out_path: &Path) -> Result<Vec<DayForecast>> {
+pub fn fetch_and_parse(html_out_path: &Path, latitude: f64, longitude: f64) -> Result<Vec<DayForecast>> {
     let client = reqwest::blocking::Client::builder()
         .user_agent(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
@@ -19,7 +19,7 @@ pub fn fetch_and_parse(html_out_path: &Path) -> Result<Vec<DayForecast>> {
         .build()?;
 
     let url = format!(
-        "{WEATHER_API_URL}?latitude=12.30&longitude=76.65&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=5"
+        "{WEATHER_API_URL}?latitude={latitude}&longitude={longitude}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=5"
     );
 
     match client.get(&url).send() {
@@ -110,7 +110,23 @@ fn format_precip(value: u64) -> String {
 }
 
 fn format_day_label(date: &str) -> String {
-    date.split('-').collect::<Vec<_>>().get(1..3).map(|parts| format!("{} {}", parts[0], parts[1])).unwrap_or_else(|| date.to_string())
+    let parts: Vec<&str> = date.split('-').collect();
+    if parts.len() == 3 {
+        if let (Ok(year), Ok(month), Ok(day)) =
+            (parts[0].parse::<i32>(), parts[1].parse::<u32>(), parts[2].parse::<u32>())
+        {
+            if let Some(d) = chrono::NaiveDate::from_ymd_opt(year, month, day) {
+                let ordinal = match day {
+                    1 | 21 | 31 => "st",
+                    2 | 22 => "nd",
+                    3 | 23 => "rd",
+                    _ => "th",
+                };
+                return format!("{}{} {}", day, ordinal, d.format("%B %Y"));
+            }
+        }
+    }
+    date.to_string()
 }
 
 fn format_day_name(date: &str) -> String {
@@ -151,7 +167,7 @@ fn weather_summary(code: u64, precip: u64) -> String {
         2 => "ಭಾಗಶಃ ಮೋಡಗಾಲ",
         3 => "ಮೋಡಭರಿತ ವಾತಾವರಣ",
         45 | 48 => "ಮಂಜಿನ ವಾತಾವರಣ",
-        51 | 53 | 55 | 61 | 63 | 65 | 80 | 81 | 82 => "ಮಳೆ ಅಥವಾ ಮಿಂಚುಳ್ಳ ವಾತಾವರಣ",
+        51 | 53 | 55 | 61 | 63 | 65 | 80 | 81 | 82 => "ಮಳೆ ವಾತಾವರಣ",
         71 | 73 | 75 | 77 => "ಹಿಮ ವಾತಾವರಣ",
         95 | 96 | 99 => "ಗುಡುಗು ಸಹಿತ ಮಳೆಯ ಸಾಧ್ಯತೆ",
         _ => "ಸ್ಪಷ್ಟ ವಾತಾವರಣ",
